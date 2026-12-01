@@ -1,47 +1,48 @@
-import http from 'node:http';
-import fs from 'node:fs';
-import { URL } from 'node:url';
+import express from 'express';
 
-const port = 8000;
+const PORT = 8000;
 
-const server = http.createServer((req, res) => {
-  // url is the full URL without the server, protocol or port
-  const { url } = req;
+const app = express();
 
-  const myURL = new URL(url, 'http://localhost:8000')
-  const path = myURL.pathname
-  let filePath = '';
+const options = {
+  root: '/home/vdeml/repos/Basic-informational-site/'
+}
+
+const viablePaths = ['/', '/about', '/contact-me']
+
+app.get(viablePaths, (req, res, next) => {
+  const path = req.path
+  let filePath = ''
   console.log(path)
-  
-  // set the correct path to the .html file
   if(path === '/') {
-    filePath = './index.html';
-  } else if(path === '/about' || path === '/contact-me') {
-    filePath = `.${path}.html`;
-  // path is incorrect, redirect to 404.html with the 404 status
+    filePath = '/index.html'
   } else {
-    fs.readFile('./404.html', (err,data) => {
-      if(err) {
-        console.error(err)
-        return
-      }
-      res.writeHead(404, {'content-type': 'text/html'})
-      res.end(data)
-    })
-    // send the 404 and stop the callback function
-    return;
+    filePath = `${path}.html`
   }
-
-  fs.readFile(filePath, (err, data) => {
-    if(err) {
-      console.error(err)
-      return
-    }
-    res.writeHead(200, {'content-type': 'text/html'})
-    res.write(data)
-    res.end()
-  })
-
+  res.sendFile(filePath, options, (err) => {
+      if (err) {
+        next(err);
+      } else {
+        console.log(`File at ${filePath} sent successfully`);
+      }
+    });
 })
 
-server.listen(port);
+// listens to every other http request and sends the 404.html
+app.use((req, res, next) => {
+  res.status(404).sendFile('404.html', options, (err) => {
+    if (err) {
+      next(err);
+    }
+  });
+});
+
+app.listen(PORT, (error) => {
+  // This is important!
+  // Without this, any startup errors will silently fail
+  // instead of giving you a helpful error message.
+  if (error) {
+    throw error;
+  }
+  console.log(`My first Express app - listening on port ${PORT}!`);
+});
